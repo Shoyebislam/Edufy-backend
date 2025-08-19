@@ -11,7 +11,6 @@ app.use(express.json());
 
 const uri = `mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASS}@cluster0.dtvyk1e.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0`;
 
-// const uri = `mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASS}@cluster0.j5yqq.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0`;
 
 // Create a MongoClient with a MongoClientOptions object to set the Stable API version
 const client = new MongoClient(uri, {
@@ -53,6 +52,127 @@ async function run() {
       .collection("announcement");
     const notesCollection = client.db("coursesDB").collection("courseNotes");
 
+    //----------------- course related backend api starts here --------------------
+
+        // course dekhanor jonno
+    app.get("/courses", async (req, res) => {
+      const { searchParams } = req.query;
+
+      let option = {};
+      if (searchParams) {
+        option = {
+          course_name: { $regex: searchParams, $options: "i" },
+        };
+      }
+      const cursor = courseCollection.find(option);
+      const result = await cursor.toArray();
+      res.send(result);
+    });
+
+    app.get("/courses/:id", async (req, res) => {
+      const id = req.params.id;
+      const query = { _id: new ObjectId(id) };
+      const result = await courseCollection.findOne(query);
+      res.send(result);
+    });
+
+    // course create korar jonno
+    app.post("/courses", async (req, res) => {
+      const newCourse = req.body;
+      console.log(newCourse);
+
+      const result = await courseCollection.insertOne(newCourse);
+      res.send(result);
+    });
+
+    app.put("/courses/:id", async (req, res) => {
+      const id = req.params.id;
+      const filter = { _id: new ObjectId(id) };
+      const options = { upsert: false };
+
+      const { _id, ...updateData } = req.body;
+
+      const updatedDoc = {
+        $set: updateData,
+      };
+
+      try {
+        const result = await courseCollection.updateOne(
+          filter,
+          updatedDoc,
+          options
+        );
+        res.send(result);
+      } catch (error) {
+        console.error("Error updating course:", error);
+        res.status(500).send({ message: "Failed to update course", error });
+      }
+    });
+
+    app.delete("/courses/:id", async (req, res) => {
+      const id = req.params.id;
+      const query = { _id: new ObjectId(id) };
+      const result = await courseCollection.deleteOne(query);
+      res.send(result);
+    });
+
+
+        app.post("/enrolledCourses", async (req, res) => {
+      const newEnrolledCourse = req.body;
+      const result = await enrolledCourseCollection.insertOne(
+        newEnrolledCourse
+      );
+      res.send(result);
+    });
+
+    // Get courses enrolled by user
+    app.get("/enrolledCourses", async (req, res) => {
+      const userEmail = req.query.email;
+      const query = { userEmail };
+      const courses = await enrolledCourseCollection.find(query).toArray();
+      res.send(courses);
+    });
+
+    // Initialize progress for a course
+    app.post("/progress", async (req, res) => {
+      const { userEmail, courseId, courseName } = req.body;
+      const progress = { courseName, userEmail, courseId, completedModules: 0 };
+      console.log(progress);
+      const result = await progressCollection.insertOne(progress);
+      res.send(result);
+    });
+
+    // Update progress for a course
+    app.patch("/progress/:id", async (req, res) => {
+      const id = req.params.id;
+      // console.log(id);
+      const result = await progressCollection.updateOne(
+        { _id: new ObjectId(id) },
+        { $inc: { completedModules: 1 } }
+      );
+      res.send(result);
+    });
+
+    // Get progress for a user in a specific course
+    app.get("/progress", async (req, res) => {
+      const { userEmail, courseId } = req.query;
+      const query = { userEmail, courseId };
+      const progress = await progressCollection.findOne(query);
+      res.send(progress);
+    });
+
+    // Get all progress for a user
+    app.get("/progress/:email", async (req, res) => {
+      const email = req.params.email;
+      const query = { userEmail: email };
+      const result = await progressCollection.find(query).toArray();
+      // console.log(result);
+      res.send(result);
+    });
+
+
+    //----------------- course related backend api ends here --------------------
+
     
     //---------------------------- users related backend api --------------------
 
@@ -80,7 +200,7 @@ async function run() {
 
     app.post("/users", async (req, res) => {
       const newUser = req.body;
-      console.log("Creating new user: ", newUser);
+      console.log("Creating new user for new database: ", newUser);
 
       const result = await usersCollection.insertOne(newUser);
       res.send(result);
@@ -104,7 +224,7 @@ async function run() {
 run().catch(console.dir);
 
 app.get("/", (req, res) => {
-  res.send("Edufy server is running...");
+  res.send("Edufy server is runninggg...");
 });
 
 app.listen(port, () => {
