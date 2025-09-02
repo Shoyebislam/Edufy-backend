@@ -171,6 +171,66 @@ async function run() {
     });
 
 
+    //----------------- last day backend api starts here --------------------
+    app.post("/bookmarks", async (req, res) => {
+      const newCourse = req.body;
+      console.log(newCourse);
+
+      const result = await bookmarksCollection.insertOne(newCourse);
+      res.send(result);
+    });
+
+    app.get("/bookmarks/:email", async (req, res) => {
+      const email = req.params.email;
+      const query = { bookmarkedEmail: email };
+      const courses = await bookmarksCollection.find(query).toArray();
+      res.send(courses);
+    });
+
+
+        // Add review and rating
+        app.post("/reviews", async (req, res) => {
+          const review = req.body;
+          const result = await reviewsCollection.insertOne(review);
+          res.send(result);
+        });
+    
+        app.get("/reviews", async (req, res) => {
+          const result = await reviewsCollection.find().toArray();
+          res.send(result);
+        });
+    
+        // delete review for a course
+        app.delete("/reviews/:courseId", async (req, res) => {
+          const courseId = req.params.courseId;
+          const query = { _id: new ObjectId(courseId) };
+          const reviews = await reviewsCollection.deleteOne(query);
+          res.send(reviews);
+        });
+    
+        app.get("/highRatedCourses", async (req, res) => {
+          const cursor = reviewsCollection.find().sort({ rating: -1 }).limit(5);
+          const result = await cursor.toArray();
+          res.send(result);
+        });
+    
+        app.post("/notes", async (req, res) => {
+          const note = req.body;
+          const result = await notesCollection.insertOne(note);
+          res.send(result);
+        });
+    
+        app.get("/notes/:email", async (req, res) => {
+          const email = req.params.email;
+          const query = {
+            userEmail: email,
+          };
+          const courses = await notesCollection.find(query).toArray();
+          res.send(courses);
+        });
+    //----------------- last day backend api ends here --------------------
+
+
     //----------------- course related backend api ends here --------------------
 
     
